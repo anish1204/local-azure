@@ -1,0 +1,61 @@
+customer_id,customer_name,customer_segment,city,state,signup_date
+C1000,Customer 001,Consumer,Ahmedabad,Tamil Nadu,2025-10-16
+C1001,Customer 002,Corporate,Delhi,Gujarat,2024-04-24
+C1002,Customer 003,Small Business,Pune,West Bengal,2024-01-26
+C1003,Customer 004,Consumer,Kolkata,Telangana,2026-01-29
+C1004,Customer 005,Consumer,Delhi,Maharashtra,2024-10-08
+C1005,Customer 006,Consumer,Ahmedabad,Tamil Nadu,2024-09-07
+C1006,Customer 007,Consumer,Pune,Karnataka,2024-08-16
+C1007,Customer 008,Small Business,Mumbai,Gujarat,2024-05-22
+C1008,Customer 009,Consumer,Hyderabad,Gujarat,2026-01-24
+C1009,Customer 010,Small Business,Hyderabad,West Bengal,2024-04-14
+C1010,Customer 011,Consumer,Hyderabad,Gujarat,2025-11-23
+C1011,Customer 012,Corporate,Delhi,Telangana,2026-01-28
+C1012,Customer 013,Small Business,Mumbai,Maharashtra,2025-07-12
+C1013,Customer 014,Consumer,Delhi,Gujarat,2024-03-30
+C1014,Customer 015,Consumer,Kolkata,Gujarat,2025-08-27
+C1015,Customer 016,Consumer,Delhi,Karnataka,2025-03-08
+C1016,Customer 017,Consumer,Mumbai,Karnataka,2024-02-02
+C1017,Customer 018,Consumer,Mumbai,Delhi,2024-01-31
+C1018,Customer 019,Consumer,Kolkata,Tamil Nadu,2024-04-05
+C1019,Customer 020,Consumer,Mumbai,Telangana,2024-08-11
+C1020,Customer 021,Consumer,Ahmedabad,Gujarat,2024-08-26
+C1021,Customer 022,Consumer,Mumbai,Gujarat,2025-06-01
+C1022,Customer 023,Consumer,Hyderabad,Maharashtra,2025-09-08
+C1023,Customer 024,Consumer,Ahmedabad,Delhi,2024-01-28
+C1024,Customer 025,Consumer,Ahmedabad,Tamil Nadu,2025-07-28
+C1025,Customer 026,Small Business,Kolkata,Delhi,2024-07-22
+C1026,Customer 027,Consumer,Bengaluru,West Bengal,2026-01-03
+C1027,Customer 028,Consumer,Bengaluru,Tamil Nadu,2025-10-27
+C1028,Customer 029,Consumer,Mumbai,Gujarat,2025-12-19
+C1029,Customer 030,Consumer,Ahmedabad,Gujarat,2025-07-12
+C1030,Customer 031,Consumer,Bengaluru,Tamil Nadu,2025-03-05
+C1031,Customer 032,Consumer,Bengaluru,Gujarat,2024-08-13
+C1032,Customer 033,Consumer,Mumbai,Telangana,2025-04-04
+C1033,Customer 034,Corporate,Bengaluru,Tamil Nadu,2025-08-26
+C1034,Customer 035,Corporate,Delhi,Delhi,2024-10-11
+C1035,Customer 036,Small Business,Pune,Tamil Nadu,2024-01-07
+C1036,Customer 037,Consumer,Kolkata,Gujarat,2026-02-16
+C1037,Customer 038,Consumer,Pune,Telangana,2024-06-12
+C1038,Customer 039,Small Business,Mumbai,Telangana,2025-12-15
+C1039,Customer 040,Consumer,Hyderabad,West Bengal,2025-03-08
+C1040,Customer 041,Consumer,Kolkata,Delhi,2024-12-14
+C1041,Customer 042,Consumer,Mumbai,Karnataka,2024-10-11
+C1042,Customer 043,Consumer,Ahmedabad,Karnataka,2024-06-08
+C1043,Customer 044,Corporate,Hyderabad,Tamil Nadu,2024-08-08
+C1044,Customer 045,Consumer,Pune,West Bengal,2026-02-20
+C1045,Customer 046,Small Business,Mumbai,Maharashtra,2024-12-10
+C1046,Customer 047,Consumer,Ahmedabad,Tamil Nadu,2024-04-14
+C1047,Customer 048,Consumer,Kolkata,West Bengal,2024-04-04
+C1048,Customer 049,Consumer,Kolkata,Delhi,2025-01-24
+C1049,Customer 050,Consumer,Chennai,Delhi,2024-04-09
+C1050,Customer 051,Corporate,Ahmedabad,Delhi,2025-01-02
+C1051,Customer 052,Small Business,Delhi,Delhi,2024-12-18
+C1052,Customer 053,Corporate,Bengaluru,Delhi,2025-09-10
+C1053,Customer 054,Corporate,Hyderabad,West Bengal,2024-09-27
+C1054,Customer 055,Consumer,Ahmedabad,West Bengal,2024-02-14
+C1055,Customer 056,Corporate,Chennai,Telangana,2026-01-17
+C1056,Customer 057,Consumer,Bengaluru,Karnataka,2025-04-15
+C1057,Customer 058,Consumer,Bengaluru,Gujarat,2025-07-03
+C1058,Customer 059,Consumer,Mumbai,Delhi,2024-05-07
+C1059,Customer 060,Consumer,Bengaluru,Maharashtra,2025-01-22

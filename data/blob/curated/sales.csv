@@ -1,0 +1,7 @@
+order_id,region,qty,price
+1,South,3,20
+2,North,1,50
+3,South,2,20
+4,West,5,10
+5,North,2,50
+6,West,1,10

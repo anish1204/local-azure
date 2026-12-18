@@ -1,0 +1,15 @@
+# Python virtual environments (your installed libraries)
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Logs
+*.log
+server.log
+
+# Local database & blob storage (uncomment if you don't want to push local test data)
+# data/
+# db/

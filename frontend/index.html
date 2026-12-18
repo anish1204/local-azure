@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LocalAzure — Control Plane</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">LA</span><div><b>LocalAzure</b><small>control plane</small></div></div>
+    <div class="nav-label">Overview</div>
+    <button class="nav" data-view="dashboard"><span>Dashboard</span></button>
+    <button class="nav" data-view="rg"><span>Resource Groups</span></button>
+    <div class="nav-label">Services</div>
+    <button class="nav" data-view="storage"><span>Blob Storage</span></button>
+    <button class="nav" data-view="factory"><span>Data Factory</span></button>
+    <button class="nav" data-view="databricks"><span>Databricks</span></button>
+    <button class="nav" data-view="sql"><span>SQL Lake</span></button>
+    <button class="nav" data-view="lakehouse"><span>Lakehouse</span></button>
+    <button class="nav" data-view="cosmos"><span>Cosmos DB</span></button>
+    <button class="nav" data-view="mongo"><span>MongoDB</span></button>
+    <button class="nav" data-view="monitor"><span>Monitor</span></button>
+    <div class="side-foot"><span class="live-dot"></span><div>Running locally<small>127.0.0.1:8000</small></div></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">LocalAzure <span>/</span> <b id="crumbView">Dashboard</b></div>
+      <div class="top-search">
+        <input id="search" placeholder="Search everything…" autocomplete="off" aria-label="Global search">
+        <div id="searchResults" class="search-results" hidden></div>
+      </div>
+      <span class="badge">LOCAL ONLY</span>
+    </header>
+
+    <main class="content">
+      <section id="view-dashboard" class="view">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">WELCOME TO YOUR LOCAL CLOUD</span>
+            <h1>Everything you're running, in one place.</h1>
+            <p>Ten services, one control plane. Search across resource groups, storage, pipelines, notebooks, tables, lakehouse files, Cosmos/Mongo documents and run history — all on this machine.</p>
+            <div class="hero-search">
+              <span class="hero-search-icon"></span>
+              <input id="dashSearch" placeholder="Search all services — try “sales”, “enrich” or a tag" autocomplete="off">
+              <kbd>/</kbd>
+              <div id="dashResults" class="search-results" hidden></div>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true"><div class="orbit"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b>LA</b></div></div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="section-head"><h2>Services</h2><span class="muted">Click a card to open it</span></div>
+        <div class="cards" id="serviceCards"></div>
+
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Recent activity</h2><button class="link" onclick="go('monitor')">View all →</button></div>
+            <div id="dashRuns"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Resource groups</h2><button class="link" onclick="go('rg')">Manage →</button></div>
+            <div id="dashGroups"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-rg" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">GOVERNANCE</span><h1>Resource Groups</h1><p>Logical containers for related resources. Every resource belongs to exactly one group.</p></div>
+          <button class="primary" onclick="toggleRgForm(true)">+ New group</button>
+        </div>
+
+        <div id="rgForm" class="panel form-panel" hidden>
+          <h3 id="rgFormTitle">Create resource group</h3>
+          <div class="form-grid">
+            <label>Name<input id="rgName" placeholder="e.g. analytics-prod"></label>
+            <label>Location<input id="rgLoc" value="local" placeholder="local"></label>
+            <label class="wide">Description<input id="rgDesc" placeholder="What lives in this group?"></label>
+            <label class="wide">Tags <small>(comma separated key=value)</small><input id="rgTags" placeholder="env=local, team=data"></label>
+          </div>
+          <div class="form-actions">
+            <button class="primary" id="rgSaveBtn" onclick="saveRg()">Create group</button>
+            <button class="ghost" onclick="toggleRgForm(false)">Cancel</button>
+          </div>
+        </div>
+
+        <div class="rg-layout">
+          <div class="panel list-panel">
+            <div class="panel-head"><h2>Groups</h2><span id="rgCount" class="muted"></span></div>
+            <div id="rgList"></div>
+          </div>
+          <div class="panel detail-panel" id="rgDetail">
+            <div class="empty">Select a resource group to see its resources.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-storage" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">SERVICE</span><h1>Blob Storage</h1><p>Object storage backed by <code>data/blob</code> on this machine.</p></div>
+        </div>
+        <div class="panel form-panel">
+          <h3>Upload a file</h3>
+          <div class="form-grid cols-three">
+            <label>Destination path<input id="bpath" placeholder="raw/sales.csv (blank = raw/filename)"></label>
+            <label>Resource group<select id="bRg"></select></label>
+            <label>File<input type="file" id="file"></label>
+          </div>
+          <div class="form-actions"><button class="primary" onclick="up()">Upload</button></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Files</h2><span id="blobCount" class="muted"></span></div>
+          <div id="files"></div>
+        </div>
+      </section>
+
+      <section id="view-factory" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">SERVICE</span><h1>Data Factory</h1><p>Pipelines made of copy, SQL and notebook activities. Every run is logged.</p></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Pipelines</h2></div>
+            <div id="pl"></div>
+            <pre id="plout" class="console">Run a pipeline to see its log.</pre>
+          </div>
+          <div class="panel form-panel">
+            <h3>Create / edit pipeline</h3>
+            <div class="form-grid">
+              <label>Name<input id="pname" placeholder="pipeline name"></label>
+              <label>Resource group<select id="pRg"></select></label>
+              <label class="wide">Spec (JSON)<textarea id="pspec">{"activities":[]}</textarea></label>
+            </div>
+            <div class="form-actions"><button class="primary" onclick="savePl()">Save pipeline</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-databricks" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">SERVICE</span><h1>Databricks</h1><p>SQL and Python cells executed against the local DuckDB lake.</p></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Notebooks</h2></div>
+            <div id="nb"></div>
+            <pre id="nout" class="console">Run a notebook to see its output.</pre>
+          </div>
+          <div class="panel form-panel">
+            <h3>Create / edit notebook</h3>
+            <div class="form-grid">
+              <label>Name<input id="nname" placeholder="notebook name"></label>
+              <label>Resource group<select id="nRg"></select></label>
+              <label class="wide">Spec (JSON)<textarea id="nspec">{"cells":[{"type":"sql","code":"select 1"}]}</textarea></label>
+            </div>
+            <div class="form-actions"><button class="primary" onclick="saveNb()">Save notebook</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-sql" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">SERVICE</span><h1>SQL Lake</h1><p>Query the same DuckDB database the pipelines write to.</p></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Query console</h2><span id="tbls" class="muted"></span></div>
+          <textarea id="q" class="sqlbox">select * from sales_by_region</textarea>
+          <div class="form-actions"><button class="primary" onclick="runq()">Run query</button></div>
+          <div id="qres"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Tables</h2></div>
+          <div id="tableList"></div>
+        </div>
+      </section>
+
+      <section id="view-lakehouse" class="view az-view" hidden>
+        <div class="az-crumb">Workspace <span>/</span> <b id="lhCrumb">Lakehouse</b></div>
+        <div class="az-titlebar">
+          <div><span class="eyebrow">FABRIC-STYLE ANALYTICS</span><h1>Lakehouse</h1>
+            <p>Files, managed tables, shortcuts and a SQL analytics endpoint — backed by local storage and DuckDB.</p></div>
+          <div class="az-title-actions"><button class="ghost" onclick="toggleLhForm(true)">+ New lakehouse</button></div>
+        </div>
+
+        <div id="lhForm" class="az-form" hidden>
+          <h3>Create lakehouse</h3>
+          <div class="form-grid cols-three">
+            <label>Name<input id="lhName" placeholder="local-lakehouse"></label>
+            <label>Description<input id="lhDesc" placeholder="Optional description"></label>
+            <label>Resource group<select id="lhRg"></select></label>
+          </div>
+          <div class="form-actions"><button class="primary" onclick="createLh()">Create</button>
+            <button class="ghost" onclick="toggleLhForm(false)">Cancel</button></div>
+        </div>
+
+        <div class="az-tabs">
+          <button class="az-tab selected" data-lhtab="files" onclick="setLhTab('files')">Files</button>
+          <button class="az-tab" data-lhtab="tables" onclick="setLhTab('tables')">Tables</button>
+          <button class="az-tab" data-lhtab="shortcuts" onclick="setLhTab('shortcuts')">Shortcuts</button>
+          <button class="az-tab" data-lhtab="sql" onclick="setLhTab('sql')">SQL analytics endpoint</button>
+        </div>
+
+        <div class="az-workspace">
+          <aside class="az-explorer">
+            <div class="az-pane-head">Lakehouse explorer <button class="icon-btn" onclick="loadLakehouse()" title="Refresh">↻</button></div>
+            <div id="lhExplorer"></div>
+          </aside>
+          <section class="az-mainpane">
+            <div id="lhCommands" class="az-commandbar"></div>
+            <div id="lhPath" class="az-path"></div>
+            <div id="lhPane" class="az-pane-content"></div>
+          </section>
+          <aside class="az-properties">
+            <div class="az-pane-head">Properties</div>
+            <div id="lhProps"></div>
+          </aside>
+        </div>
+        <input type="file" id="lhUpload" hidden multiple>
+      </section>
+
+      <section id="view-cosmos" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">SERVICE</span><h1>Azure Cosmos DB for NoSQL</h1>
+            <p>Databases → containers → JSON items. Query with Cosmos SQL; partition keys are enforced.</p></div>
+          <button class="primary" onclick="toggleDbForm('cosmos')">+ New database</button>
+        </div>
+        <div id="cosmosDbForm" class="panel form-panel" hidden>
+          <div class="form-grid"><label>Database name<input id="cosmosDbName" placeholder="shop"></label></div>
+          <div class="form-actions"><button class="primary" onclick="createDb('cosmos')">Create database</button>
+            <button class="ghost" onclick="toggleDbForm('cosmos', false)">Cancel</button></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Databases &amp; containers</h2><span id="cosmosTreeCount" class="muted"></span></div>
+            <div id="cosmosTree"></div>
+            <div class="divider"></div>
+            <h3>Create a container</h3>
+            <div class="form-grid">
+              <label>Database<select id="cosmosDbSelect"></select></label>
+              <label>Container<input id="cosmosContainerName" placeholder="orders"></label>
+              <label class="wide">Partition key<input id="cosmosPk" value="/region"></label>
+              <label class="wide">Resource group<select id="cosmosRg"></select></label>
+            </div>
+            <div class="form-actions"><button class="ghost" onclick="createCosmosContainer()">Create container</button></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2 id="cosmosItemTitle">Items</h2><span id="cosmosItemCount" class="muted"></span></div>
+            <div id="cosmosItems"></div>
+            <div class="divider"></div>
+            <h3>Add / upsert an item</h3>
+            <textarea id="cosmosNewItem" class="sqlbox">{"id":"o5","region":"North","customer":"Eve","amount":90,"status":"new"}</textarea>
+            <div class="form-actions"><button class="ghost" onclick="addCosmosItem()">Upsert item</button></div>
+            <div class="divider"></div>
+            <h3>Cosmos SQL</h3>
+            <textarea id="cosmosQuery" class="sqlbox">select * from c</textarea>
+            <div class="form-actions"><button class="primary" onclick="runCosmosQuery()">Run query</button></div>
+            <div id="cosmosResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-mongo" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">SERVICE</span><h1>MongoDB</h1>
+            <p>Databases → collections → BSON-style documents. Filters, updates and aggregation pipelines.</p></div>
+          <button class="primary" onclick="toggleDbForm('mongo')">+ New database</button>
+        </div>
+        <div id="mongoDbForm" class="panel form-panel" hidden>
+          <div class="form-grid"><label>Database name<input id="mongoDbName" placeholder="catalog"></label></div>
+          <div class="form-actions"><button class="primary" onclick="createDb('mongo')">Create database</button>
+            <button class="ghost" onclick="toggleDbForm('mongo', false)">Cancel</button></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Databases &amp; collections</h2><span id="mongoTreeCount" class="muted"></span></div>
+            <div id="mongoTree"></div>
+            <div class="divider"></div>
+            <h3>Create a collection</h3>
+            <div class="form-grid">
+              <label>Database<select id="mongoDbSelect"></select></label>
+              <label>Collection<input id="mongoCollName" placeholder="products"></label>
+              <label class="wide">Resource group<select id="mongoRg"></select></label>
+            </div>
+            <div class="form-actions"><button class="ghost" onclick="createMongoCollection()">Create collection</button></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2 id="mongoDocTitle">Documents</h2><span id="mongoDocCount" class="muted"></span></div>
+            <div id="mongoDocs"></div>
+            <div class="divider"></div>
+            <h3>Operation</h3>
+            <div class="form-grid cols-assign">
+              <label><select id="mongoOp">
+                <option value="find">find</option><option value="aggregate">aggregate</option>
+                <option value="count">count</option><option value="insert">insert</option>
+                <option value="update">update</option><option value="delete">delete</option>
+              </select></label>
+              <label><input id="mongoQuery" value='{"filter":{},"limit":20}'></label>
+              <label>&nbsp;<button class="primary" onclick="runMongoOp()">Run</button></label>
+            </div>
+            <div id="mongoResult"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-monitor" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">OBSERVABILITY</span><h1>Monitor</h1><p>Last 30 pipeline runs with status, duration and activity logs.</p></div>
+        </div>
+        <div class="panel"><div id="rn"></div></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
