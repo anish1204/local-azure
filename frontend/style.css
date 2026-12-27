@@ -185,6 +185,10 @@ h3 { font-size: 14px; margin: 0 0 12px; }
 .svc-ico.notebook { background: #fdf2f8; color: #db2777; }
 .svc-ico.table { background: #f0fdf4; color: #16a34a; }
 .svc-ico.monitor { background: #fefce8; color: #ca8a04; }
+.svc-ico.cosmos { background: #eef2ff; color: #4f46e5; }
+.svc-ico.mongo { background: #ecfdf5; color: #059669; }
+.svc-ico.lakehouse { background: #eff6ff; color: #0284c7; }
+.svc-ico.eventhub { background: #fff7ed; color: #d97706; }
 .svc-card b { display: block; font-size: 14px; }
 .svc-card p { margin: 4px 0 12px; color: var(--muted); font-size: 12px; min-height: 34px; }
 .svc-count { font-size: 11px; font-weight: 700; color: var(--brand); background: #eff6ff; padding: 3px 8px; border-radius: 20px; }

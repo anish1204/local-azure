@@ -57,3 +57,22 @@ create table if not exists lakehouse_shortcuts(
   lakehouse text not null, name text not null, target text not null, created_at real not null,
   primary key(lakehouse, name), foreign key(lakehouse) references lakehouses(name) on delete cascade
 );
+
+create table if not exists eventhub_namespaces(name text primary key, created_at real not null);
+create table if not exists eventhubs(
+  ns text not null, name text not null, partition_count integer not null default 2,
+  created_at real not null, primary key(ns, name),
+  foreign key(ns) references eventhub_namespaces(name) on delete cascade
+);
+create table if not exists eventhub_consumer_groups(
+  ns text not null, eventhub text not null, name text not null, created_at real not null,
+  primary key(ns, eventhub, name),
+  foreign key(ns, eventhub) references eventhubs(ns, name) on delete cascade
+);
+create table if not exists eventhub_events(
+  id text not null primary key, ns text not null, eventhub text not null, partition_id integer not null,
+  body text not null, properties text not null default '{}', offset text not null,
+  enqueued_at real not null, sequence_number integer not null, partition_key text,
+  foreign key(ns, eventhub) references eventhubs(ns, name) on delete cascade
+);
+create index if not exists idx_eventhub_events_hub on eventhub_events(ns, eventhub, partition_id, sequence_number);

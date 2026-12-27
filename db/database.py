@@ -17,6 +17,10 @@ meta.executescript((Path(__file__).parent / "schema.sql").read_text())
 if "locked" not in {r[1] for r in meta.execute("PRAGMA table_info(resource_groups)")}:
     meta.execute("alter table resource_groups add column locked integer not null default 0")
     meta.commit()
+# ensure Event Hubs tables exist for existing databases
+for stmt in [s.strip() for s in (Path(__file__).parent / "schema.sql").read_text().split(';') if 'eventhub' in s.lower() and s.strip()]:
+    meta.execute(stmt)
+meta.commit()
 lake = duckdb.connect(str(DATA / "lake.duckdb"))
 
 

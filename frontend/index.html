@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LocalAzure — Control Plane</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=2">
 </head>
 <body>
 <div class="app">
@@ -21,6 +21,7 @@
     <button class="nav" data-view="lakehouse"><span>Lakehouse</span></button>
     <button class="nav" data-view="cosmos"><span>Cosmos DB</span></button>
     <button class="nav" data-view="mongo"><span>MongoDB</span></button>
+    <button class="nav" data-view="eventhubs"><span>Event Hubs</span></button>
     <button class="nav" data-view="monitor"><span>Monitor</span></button>
     <div class="side-foot"><span class="live-dot"></span><div>Running locally<small>127.0.0.1:8000</small></div></div>
   </aside>
@@ -267,7 +268,7 @@
       <section id="view-mongo" class="view" hidden>
         <div class="page-head">
           <div><span class="eyebrow">SERVICE</span><h1>MongoDB</h1>
-            <p>Databases → collections → BSON-style documents. Filters, updates and aggregation pipelines.</p></div>
+            <p>Databases ��' collections ��' BSON-style documents. Filters, updates and aggregation pipelines.</p></div>
           <button class="primary" onclick="toggleDbForm('mongo')">+ New database</button>
         </div>
         <div id="mongoDbForm" class="panel form-panel" hidden>
@@ -307,6 +308,58 @@
         </div>
       </section>
 
+      <section id="view-eventhubs" class="view" hidden>
+        <div class="page-head">
+          <div><span class="eyebrow">SERVICE</span><h1>Azure Event Hubs</h1>
+            <p>Namespaces, event hubs, consumer groups and event ingestion �?" a local streaming simulator.</p></div>
+          <button class="primary" onclick="toggleEhNsForm(true)">+ New namespace</button>
+        </div>
+        <div id="ehNsForm" class="panel form-panel" hidden>
+          <div class="form-grid"><label>Namespace name<input id="ehNsName" placeholder="telemetry-ns"></label></div>
+          <div class="form-actions"><button class="primary" onclick="createEhNs()">Create namespace</button>
+            <button class="ghost" onclick="toggleEhNsForm(false)">Cancel</button></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Namespaces &amp; event hubs</h2><span id="ehTreeCount" class="muted"></span></div>
+            <div id="ehTree"></div>
+            <div class="divider"></div>
+            <h3>Create an event hub</h3>
+            <div class="form-grid">
+              <label>Namespace<select id="ehNsSelect"></select></label>
+              <label>Event hub name<input id="ehHubName" placeholder="device-events"></label>
+              <label>Partition count<input id="ehPartitions" type="number" min="1" max="32" value="2"></label>
+              <label>Resource group<select id="ehRg"></select></label>
+            </div>
+            <div class="form-actions"><button class="ghost" onclick="createEhHub()">Create event hub</button></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2 id="ehHubTitle">Events</h2><span id="ehEventCount" class="muted"></span></div>
+            <div id="ehStats" class="muted" style="margin-bottom:10px"></div>
+            <div id="ehEvents"></div>
+            <div class="divider"></div>
+            <h3>Send events</h3>
+            <textarea id="ehSendBody" class="sqlbox">{"events":[{"body":{"device":"sensor-1","temp":24.1},"properties":{"source":"ui"},"partitionKey":"sensor-1"}]}</textarea>
+            <div class="form-actions"><button class="primary" onclick="sendEhEvents()">Send</button></div>
+            <div class="divider"></div>
+            <h3>Consumer groups</h3>
+            <div id="ehGroups"></div>
+            <div class="form-grid cols-assign" style="margin-top:8px">
+              <label><input id="ehGroupName" placeholder="my-consumer-group"></label>
+              <label>&nbsp;<button class="ghost" onclick="createEhGroup()">Add group</button></label>
+            </div>
+            <div class="divider"></div>
+            <h3>Receive</h3>
+            <div class="form-grid cols-assign">
+              <label>Consumer group<select id="ehReceiveGroup"></select></label>
+              <label>Max events<input id="ehMaxEvents" type="number" min="1" max="200" value="10"></label>
+              <label>&nbsp;<button class="ghost" onclick="receiveEhEvents()">Receive</button></label>
+            </div>
+            <div id="ehReceiveResult"></div>
+          </div>
+        </div>
+      </section>
+
       <section id="view-monitor" class="view" hidden>
         <div class="page-head">
           <div><span class="eyebrow">OBSERVABILITY</span><h1>Monitor</h1><p>Last 30 pipeline runs with status, duration and activity logs.</p></div>
@@ -317,6 +370,6 @@
   </div>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=2"></script>
 </body>
 </html>

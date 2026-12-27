@@ -2,7 +2,7 @@
 import json
 from fastapi import APIRouter
 from db.database import M
-from backend.services import cosmos_engine as ce, lakehouse_engine as lh, mongo_engine as me, resources as rs
+from backend.services import cosmos_engine as ce, eventhub_engine as eh, lakehouse_engine as lh, mongo_engine as me, resources as rs
 
 router = APIRouter(prefix="/api", tags=["dashboard"])
 
@@ -16,6 +16,7 @@ SERVICES = (
     ("table", "SQL Lake", "DuckDB analytics tables", "sql"),
     ("cosmos", "Cosmos DB", "NoSQL document database with SQL queries", "cosmos"),
     ("mongo", "MongoDB", "Document collections with MongoDB-style queries", "mongo"),
+    ("eventhub", "Event Hubs", "Streaming ingestion with namespaces, hubs and events", "eventhubs"),
     ("lakehouse", "Lakehouse", "Files, managed tables, shortcuts and a SQL endpoint", "lakehouse"),
     ("monitor", "Monitor", "Pipeline runs, status and logs", "monitor"),
 )
@@ -34,6 +35,7 @@ def overview():
     counts["rg"] = len(groups)
     counts["cosmos"] = M("select count(*) from cosmos_items")[0][0]
     counts["mongo"] = M("select count(*) from mongo_documents")[0][0]
+    counts["eventhub"] = M("select count(*) from eventhub_events")[0][0]
     counts["lakehouse"] = M("select count(*) from lakehouses")[0][0]
     counts["monitor"] = len(runs)
     succeeded = sum(1 for r in runs if r["status"] == "Succeeded")
@@ -106,6 +108,19 @@ def search(q: str = ""):
     for hit in lh.search(term):
         results.append({"kind": hit["detail"], "name": hit["name"],
                         "detail": "in " + hit["ref"], "view": hit["view"], "ref": hit["ref"]})
+
+    for ns, hub in M("select ns,name from eventhubs"):
+        if term in ns.lower() or term in hub.lower() or "eventhub".startswith(term):
+            ref = ns + "/" + hub
+            results.append({"kind": "event hub", "name": ref, "detail": "namespace " + ns,
+                            "view": "eventhubs", "ref": ref})
+    for eid, ns, hub, body in M("select id,ns,eventhub,body from eventhub_events order by enqueued_at desc limit 500"):
+        if term in body.lower() or term in eid.lower():
+            ref = ns + "/" + hub
+            results.append({"kind": "event", "name": ref + " / " + eid[:8], "detail": "event body match",
+                            "view": "eventhubs", "ref": ref})
+            if len(results) >= 40:
+                break
 
     for run in _runs(200):
         if term in run["pipeline"].lower() or term in run["status"].lower() or term in run["log"].lower():

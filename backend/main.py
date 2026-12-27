@@ -5,13 +5,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from db.seed import seed
-from backend.routes import blob, cosmos, dashboard, lakehouse, mongodb, notebooks, pipelines, resourcegroups, sql
+from backend.routes import blob, cosmos, dashboard, eventhubs, lakehouse, mongodb, notebooks, pipelines, resourcegroups, sql
 from backend.services import scheduler
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
 app = FastAPI(title="LocalAzure")
-for r in (dashboard, resourcegroups, blob, pipelines, notebooks, sql, cosmos, mongodb, lakehouse):
+for r in (dashboard, resourcegroups, blob, pipelines, notebooks, sql, cosmos, mongodb, eventhubs, lakehouse):
     app.include_router(r.router)
 app.mount("/static", StaticFiles(directory=FRONTEND), name="static")
 

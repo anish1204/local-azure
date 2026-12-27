@@ -3,7 +3,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const enc = encodeURIComponent;
 const J = {'Content-Type': 'application/json'};
-const KINDS = ['blob', 'pipeline', 'notebook', 'table', 'cosmos', 'mongo', 'lakehouse'];
+const KINDS = ['blob', 'pipeline', 'notebook', 'table', 'cosmos', 'mongo', 'lakehouse', 'eventhub'];
 
 const ICONS = {
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -15,6 +15,7 @@ const ICONS = {
   cosmos: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/>',
   mongo: '<path d="M12 2c3 4 6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 3-7 6-11z"/><path d="M12 7v12"/>',
   lakehouse: '<path d="M3 7 12 3l9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+  eventhubs: '<path d="M13 2 4 14h7l-1 8 10-12h-7z"/>',
   monitor: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
@@ -45,10 +46,11 @@ const tbl = r => r.cols.length
 
 let groups = [], catalogItems = [], selectedRg = null, editingRg = null, currentView = 'dashboard';
 let cosmosDbs = [], mongoDbs = [], selectedCosmos = null, selectedMongo = null;
+let ehNamespaces = [], selectedEh = null;
 let lakehouses = [], selectedLakehouse = null, lhTab = 'files', lhPath = '', selectedLhFile = null, selectedLhTable = null;
 
 function fillGroupSelects(list = groups) {
-  ['#bRg', '#pRg', '#nRg', '#cosmosRg', '#mongoRg', '#lhRg'].forEach(id => {
+  ['#bRg', '#pRg', '#nRg', '#cosmosRg', '#mongoRg', '#ehRg', '#lhRg'].forEach(id => {
     const el = $(id);
     if (!el) return;
     el.innerHTML = '<option value="">— none —</option>' +
@@ -68,7 +70,7 @@ function runRow(r, detailed = false) {
 const loaders = {
   dashboard: loadDash, rg: loadRg, storage: loadStorage,
   factory: loadFactory, databricks: loadNotebooks, sql: loadSql,
-  cosmos: loadCosmos, mongo: loadMongo, lakehouse: loadLakehouse, monitor: loadMonitor
+  cosmos: loadCosmos, mongo: loadMongo, eventhubs: loadEventHubs, lakehouse: loadLakehouse, monitor: loadMonitor
 };
 function go(view, updateHash = true) {
   if (!loaders[view]) view = 'dashboard';
@@ -108,7 +110,7 @@ async function doSearch(q, box) {
       $$('.search-item', box).forEach(b => b.onclick = () => {
         box.hidden = true;
         go(b.dataset.view);
-        if (['rg', 'cosmos', 'mongo', 'lakehouse'].includes(b.dataset.view)) {
+        if (['rg', 'cosmos', 'mongo', 'eventhubs', 'lakehouse'].includes(b.dataset.view)) {
           setTimeout(() => focusRef(b.dataset.view, b.dataset.ref), 60);
         }
       });
@@ -690,10 +692,167 @@ async function runMongoOp() {
   } catch (e) { $('#mongoResult').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
 }
 
+/* ---------- event hubs ---------- */
+function toggleEhNsForm(show) {
+  $('#ehNsForm').hidden = !show;
+  if (show) { $('#ehNsName').value = ''; $('#ehNsName').focus(); }
+}
+
+async function loadEventHubs() {
+  const [nss, g, c] = await Promise.all([api('/eventhubs/namespaces'), api('/rg'), api('/catalog')]);
+  ehNamespaces = nss; groups = g; catalogItems = c; fillGroupSelects();
+  $('#ehNsSelect').innerHTML = nss.map(n => `<option value="${esc(n.name)}">${esc(n.name)}</option>`).join('') || '<option value="">-- no namespaces --</option>';
+  if (!selectedEh) {
+    for (const ns of nss) {
+      const hubs = await api('/eventhubs/' + enc(ns.name) + '/hubs');
+      if (hubs.length) { selectedEh = ns.name + '/' + hubs[0].name; break; }
+    }
+  }
+  const hubCount = nss.reduce((a, n) => a + n.eventhubs, 0);
+  $('#ehTreeCount').textContent = nss.length + (nss.length === 1 ? ' namespace, ' : ' namespaces, ') + hubCount + (hubCount === 1 ? ' hub' : ' hubs');
+
+  const blocks = [];
+  for (const ns of nss) {
+    const hubs = await api('/eventhubs/' + enc(ns.name) + '/hubs');
+    const hubRows = hubs.map(h => {
+      const ref = ns.name + '/' + h.name;
+      const grp = c.find(x => x.kind === 'eventhub' && x.name === ref)?.rg;
+      return `<div class="item-row ${selectedEh === ref ? 'sel' : ''}" data-eh="${esc(ref)}" style="cursor:pointer">
+        <div><b>${esc(h.name)}</b><small>${h.partitionCount} partitions �� ${h.events} events �� ${grp ? esc(grp) : 'unassigned'}</small></div>
+        <div class="row-actions"><button class="icon-btn danger" data-deleh="${esc(ns.name)}" data-delehhub="${esc(h.name)}" title="Delete hub">�-</button></div></div>`;
+    }).join('');
+    blocks.push(`<div style="margin-bottom:10px">
+      <div class="item-row"><div><b>${esc(ns.name)}</b><small>${ns.eventhubs} event hubs</small></div>
+      <div class="row-actions"><button class="icon-btn danger" data-delehns="${esc(ns.name)}" title="Delete namespace">�-</button></div></div>
+      <div style="padding-left:12px">${hubRows || '<div class="empty">No event hubs yet.</div>'}</div></div>`);
+  }
+  $('#ehTree').innerHTML = blocks.join('') || '<div class="empty">No namespaces yet. Create one to get started.</div>';
+
+  $$('#ehTree [data-eh]').forEach(el => el.onclick = e => {
+    if (e.target.closest('[data-deleh]') || e.target.closest('[data-delehns]')) return;
+    selectedEh = el.dataset.eh; loadEventHubs().catch(err => toast(err.message, 'err'));
+  });
+  $$('#ehTree [data-delehns]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    if (!confirm('Delete namespace "' + b.dataset.delehns + '" and all its hubs/events?')) return;
+    try { await api('/eventhubs/namespaces/' + enc(b.dataset.delehns), { method: 'DELETE' });
+      if (selectedEh && selectedEh.startsWith(b.dataset.delehns + '/')) selectedEh = null;
+      toast('Namespace deleted'); await loadEventHubs(); } catch (err) { toast(err.message, 'err'); }
+  });
+  $$('#ehTree [data-deleh]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    if (!confirm('Delete event hub "' + b.dataset.delehhub + '"?')) return;
+    try { await api('/eventhubs/' + enc(b.dataset.deleh) + '/hubs/' + enc(b.dataset.delehhub), { method: 'DELETE' });
+      if (selectedEh === b.dataset.deleh + '/' + b.dataset.delehhub) selectedEh = null;
+      toast('Event hub deleted'); await loadEventHubs(); } catch (err) { toast(err.message, 'err'); }
+  });
+
+  if (selectedEh) await renderEhHub();
+  else {
+    $('#ehHubTitle').textContent = 'Events';
+    $('#ehEventCount').textContent = '';
+    $('#ehStats').innerHTML = '';
+    $('#ehEvents').innerHTML = '<div class="empty">Select an event hub to see events.</div>';
+    $('#ehGroups').innerHTML = '<div class="empty">No event hub selected.</div>';
+    $('#ehReceiveGroup').innerHTML = '<option value="$Default">$Default</option>';
+    $('#ehReceiveResult').innerHTML = '';
+  }
+}
+
+async function renderEhHub() {
+  const [ns, hub] = selectedEh.split('/');
+  $('#ehHubTitle').textContent = ns + ' / ' + hub;
+  const [stats, events, groups] = await Promise.all([
+    api('/eventhubs/' + enc(ns) + '/' + enc(hub) + '/stats'),
+    api('/eventhubs/' + enc(ns) + '/' + enc(hub) + '/events?limit=30'),
+    api('/eventhubs/' + enc(ns) + '/' + enc(hub) + '/consumer-groups')
+  ]);
+  $('#ehEventCount').textContent = stats.totalEvents + (stats.totalEvents === 1 ? ' event' : ' events');
+  $('#ehStats').innerHTML = 'Partitions: ' + stats.partitions.map(p =>
+    `<span class="chip">p${p.partitionId} �� ${p.eventCount}</span>`).join(' ');
+
+  $('#ehEvents').innerHTML = events.length
+    ? '<div class="table-wrap"><table><thead><tr><th>Seq<th>Partition<th>Offset<th>Body<th>Enqueued</th></tr></thead><tbody>' +
+      events.map(e => `<tr><td>${e.sequenceNumber}</td><td>${e.partitionId}</td><td>${esc(e.offset)}</td>
+        <td><code>${esc(JSON.stringify(e.body))}</code></td>
+        <td>${new Date(e.enqueuedTime * 1000).toLocaleString()}</td></tr>`).join('') + '</tbody></table></div>'
+    : '<div class="empty">No events yet. Send one below.</div>';
+
+  $('#ehGroups').innerHTML = groups.length ? groups.map(g =>
+    `<div class="item-row"><div><b>${esc(g.name)}</b></div>
+      <div class="row-actions">${g.name === '$Default' ? '<span class="muted">default</span>' :
+        `<button class="icon-btn danger" data-delehgroup="${esc(g.name)}" title="Delete group">�-</button>`}</div></div>`).join('')
+    : '<div class="empty">No consumer groups.</div>';
+  $('#ehReceiveGroup').innerHTML = groups.map(g => `<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('') || '<option value="$Default">$Default</option>';
+  $$('#ehGroups [data-delehgroup]').forEach(b => b.onclick = async () => {
+    try { await api('/eventhubs/' + enc(ns) + '/' + enc(hub) + '/consumer-groups/' + enc(b.dataset.delehgroup), { method: 'DELETE' });
+      toast('Consumer group deleted'); await renderEhHub(); } catch (err) { toast(err.message, 'err'); }
+  });
+}
+
+async function createEhNs() {
+  const name = $('#ehNsName').value.trim();
+  if (!name) return toast('Enter a namespace name', 'err');
+  try {
+    await api('/eventhubs/namespaces', { method: 'POST', headers: J, body: JSON.stringify({ name }) });
+    toggleEhNsForm(false); toast('Namespace created'); await loadEventHubs();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function createEhHub() {
+  const ns = $('#ehNsSelect').value, name = $('#ehHubName').value.trim();
+  if (!ns || !name) return toast('Select a namespace and enter a hub name', 'err');
+  const partitionCount = parseInt($('#ehPartitions').value || '2', 10);
+  const rg = $('#ehRg').value;
+  try {
+    await api('/eventhubs/' + enc(ns) + '/hubs', { method: 'POST', headers: J, body: JSON.stringify({ name, partitionCount }) });
+    if (rg) await api('/rg/' + enc(rg) + '/resources', { method: 'POST', headers: J, body: JSON.stringify({ kind: 'eventhub', name: ns + '/' + name }) });
+    selectedEh = ns + '/' + name;
+    $('#ehHubName').value = '';
+    toast('Event hub created'); await loadEventHubs();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function sendEhEvents() {
+  if (!selectedEh) return toast('Select an event hub first', 'err');
+  let body;
+  try { body = JSON.parse($('#ehSendBody').value || '{}'); } catch (e) { return toast('Invalid JSON', 'err'); }
+  const [ns, hub] = selectedEh.split('/');
+  try {
+    const r = await api('/eventhubs/' + enc(ns) + '/' + enc(hub) + '/send', { method: 'POST', headers: J, body: JSON.stringify(body) });
+    toast(r.accepted + ' event(s) accepted');
+    await loadEventHubs();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function createEhGroup() {
+  if (!selectedEh) return toast('Select an event hub first', 'err');
+  const name = $('#ehGroupName').value.trim();
+  if (!name) return toast('Enter a consumer group name', 'err');
+  const [ns, hub] = selectedEh.split('/');
+  try {
+    await api('/eventhubs/' + enc(ns) + '/' + enc(hub) + '/consumer-groups', { method: 'POST', headers: J, body: JSON.stringify({ name }) });
+    $('#ehGroupName').value = '';
+    toast('Consumer group created'); await renderEhHub();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function receiveEhEvents() {
+  if (!selectedEh) return toast('Select an event hub first', 'err');
+  const [ns, hub] = selectedEh.split('/');
+  const body = { consumerGroup: $('#ehReceiveGroup').value || '$Default', maxEvents: parseInt($('#ehMaxEvents').value || '10', 10) };
+  try {
+    const r = await api('/eventhubs/' + enc(ns) + '/' + enc(hub) + '/receive', { method: 'POST', headers: J, body: JSON.stringify(body) });
+    $('#ehReceiveResult').innerHTML = '<pre class="console">' + esc(JSON.stringify(r, null, 2)) + '</pre>';
+    toast('Received ' + (r.events ? r.events.length : 0) + ' event(s)');
+  } catch (e) { $('#ehReceiveResult').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+
 async function focusRef(view, ref) {
   if (view === 'rg') return selectRg(ref);
   if (view === 'cosmos') { selectedCosmos = ref; return loadCosmos(); }
   if (view === 'mongo') { selectedMongo = ref; return loadMongo(); }
+  if (view === 'eventhubs') { selectedEh = ref; return loadEventHubs(); }
   if (view === 'lakehouse') { selectedLakehouse = ref; lhPath = ''; return loadLakehouse(); }
 }
 

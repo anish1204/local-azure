@@ -1,7 +1,7 @@
 """Demo data so the app is useful on first start."""
 import json, shutil, time
 from db.database import BLOB, M
-from backend.services import cosmos_engine as ce, lakehouse_engine as lh, mongo_engine as me, resources as rs
+from backend.services import cosmos_engine as ce, eventhub_engine as eh, lakehouse_engine as lh, mongo_engine as me, resources as rs
 
 DEFAULT_GROUP = "localazure-core"
 DEFAULT_LAKEHOUSE = "local-lakehouse"
@@ -38,6 +38,13 @@ def _seed_core():
     M("insert into pipelines values(?,?)", ("daily_sales", json.dumps(pl)))
 
 
+EH_EVENTS = [
+    {"body": {"device": "sensor-1", "temp": 22.4, "unit": "C"}, "properties": {"source": "seed"}, "partitionKey": "sensor-1"},
+    {"body": {"device": "sensor-2", "temp": 23.1, "unit": "C"}, "properties": {"source": "seed"}, "partitionKey": "sensor-2"},
+    {"body": {"device": "sensor-1", "temp": 22.8, "unit": "C"}, "properties": {"source": "seed"}, "partitionKey": "sensor-1"},
+]
+
+
 def _ensure_doc_dbs():
     if not M("select 1 from cosmos_databases where name='shop'"):
         ce.create_database("shop")
@@ -48,6 +55,13 @@ def _ensure_doc_dbs():
         me.create_database("catalog")
         me.create_collection("catalog", "products")
         me.insert("catalog", "products", MONDOCS)
+
+
+def _ensure_eventhubs():
+    if not M("select 1 from eventhub_namespaces where name='telemetry-ns'"):
+        eh.create_namespace("telemetry-ns")
+        eh.create_eventhub("telemetry-ns", "device-events", 2)
+        eh.send_events("telemetry-ns", "device-events", EH_EVENTS)
 
 
 def _ensure_lakehouse():
@@ -74,6 +88,7 @@ def _ensure_group():
                        ("pipeline", "daily_sales"), ("notebook", "enrich"),
                        ("table", "sales_raw"), ("table", "sales_by_region"),
                         ("cosmos", "shop/orders"), ("mongo", "catalog/products"),
+                        ("eventhub", "telemetry-ns/device-events"),
                         ("lakehouse", DEFAULT_LAKEHOUSE)):
         try:
             rs.assign(DEFAULT_GROUP, kind, name)
@@ -85,5 +100,6 @@ def seed():
     if not M("select 1 from pipelines"):
         _seed_core()
     _ensure_doc_dbs()
+    _ensure_eventhubs()
     _ensure_lakehouse()
     _ensure_group()

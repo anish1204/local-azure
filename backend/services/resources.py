@@ -3,9 +3,9 @@ import json, time
 from db.database import BLOB, M, run_sql
 from backend.services.storage import bpath
 
-KINDS = ("blob", "pipeline", "notebook", "table", "cosmos", "mongo", "lakehouse")
+KINDS = ("blob", "pipeline", "notebook", "table", "cosmos", "mongo", "lakehouse", "eventhub")
 VIEW = {"blob": "storage", "pipeline": "factory", "notebook": "databricks", "table": "sql",
-        "cosmos": "cosmos", "mongo": "mongo", "lakehouse": "lakehouse"}
+        "cosmos": "cosmos", "mongo": "mongo", "lakehouse": "lakehouse", "eventhub": "eventhubs"}
 
 
 def valid_kind(kind):
@@ -31,6 +31,9 @@ def all_names(kind):
     if kind == "lakehouse":
         from backend.services.lakehouse_engine import names
         return names()
+    if kind == "eventhub":
+        from backend.services.eventhub_engine import eventhub_names
+        return eventhub_names()
     return [r[0] for r in run_sql(
         "select table_name from information_schema.tables where table_schema='main' order by table_name")["rows"]]
 
@@ -136,6 +139,12 @@ def delete(kind, name):
     elif kind == "lakehouse":
         from backend.services.lakehouse_engine import remove
         remove(name)
+        unassign(kind, name)
+        return
+    elif kind == "eventhub":
+        from backend.services.eventhub_engine import delete_eventhub
+        ns, hub = name.split("/", 1)
+        delete_eventhub(ns, hub)
         unassign(kind, name)
         return
     else:
